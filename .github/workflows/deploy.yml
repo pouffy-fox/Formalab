@@ -1,0 +1,113 @@
+name: Tests et déploiement GitHub Pages
+
+# Trois tâches :
+#  1. « verifier »  : types du noyau, tests unitaires, build, tests de bout en bout. Un échec ICI bloque la mise en ligne.
+#  2. « validation-manifold » : même tests en mode STRICT (REQUIRE_MANIFOLD=1). Elle NE bloque PAS la mise en ligne
+#     (les boutons booléens se désactivent d'eux-mêmes si le moteur est indisponible), mais son échec reste ROUGE et
+#     visible dans l'onglet Actions, avec un résumé et le journal complet en pièce jointe. Rien n'est caché.
+#  3. « deployer »    : publie le site si « verifier » est vert.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  verifier:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Vérification des types (noyau, bloquante)
+        run: npm run typecheck:core
+      - name: Vérification des types (interface, non bloquante)
+        run: npm run typecheck
+        continue-on-error: true
+      - name: Tests unitaires
+        run: npm test
+      - name: Build
+        run: npm run build
+      - name: Tests de bout en bout (Chrome)
+        run: |
+          npx playwright install --with-deps chromium
+          npm run test:e2e
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  validation-manifold:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install
+      - name: Manifold est-il installé ?
+        run: |
+          set -o pipefail
+          mkdir -p rapport
+          {
+            test -f node_modules/manifold-3d/package.json && node -e "console.log('manifold-3d', require('manifold-3d/package.json').version)"
+          } 2>&1 | tee rapport/01-installation.log
+      - name: Tests unitaires STRICTS (aucun test Manifold ignoré)
+        env:
+          REQUIRE_MANIFOLD: '1'
+        run: |
+          set -o pipefail
+          npm test 2>&1 | tee rapport/02-unitaires.log
+      - name: Build STRICT (le .wasm doit être copié)
+        env:
+          REQUIRE_MANIFOLD: '1'
+        run: |
+          set -o pipefail
+          { npm run build && ls -la dist/manifold && test -n "$(ls dist/manifold/*.wasm)"; } 2>&1 | tee rapport/03-build.log
+      - name: Tests de bout en bout STRICTS (soustraction réelle)
+        env:
+          REQUIRE_MANIFOLD: '1'
+        run: |
+          set -o pipefail
+          npx playwright install --with-deps chromium
+          npm run test:e2e 2>&1 | tee rapport/04-e2e.log
+      - name: Résumé lisible (toujours exécuté, même après un échec)
+        if: always()
+        run: |
+          {
+            echo "## Validation Manifold"
+            echo ""
+            echo "Statut de cette tâche : **${{ job.status }}**"
+            echo ""
+            echo "Les fichiers « rapport/*.log » sont joints à l'exécution (section Artifacts)."
+            echo ""
+            echo '```'
+            grep -h -E "^# (tests|pass|fail|skipped)" rapport/02-unitaires.log 2>/dev/null || echo "Tests unitaires : pas de résultat (étape non atteinte)."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Joindre le rapport
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rapport-validation-manifold
+          path: rapport
+          if-no-files-found: warn
+
+  deployer:
+    needs: verifier
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

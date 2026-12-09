@@ -317,7 +317,11 @@ try {
     });
     await page.waitForSelector('[data-testid=boolean-tools]:not([data-status=loading])', { timeout: 30000 });
     const status = await page.getAttribute('[data-testid=boolean-tools]', 'data-status');
-    if (status !== 'ready') {
+    if (process.env.SKIP_BOOLEAN_E2E === '1') {
+      // Tâche « verifier » de la CI : les booléens sont jugés par la tâche séparée « validation-manifold » (visible, jamais masquée).
+      results.push(['IGNORÉ', name, Date.now() - t0]);
+      console.log(`  ○ ${name}\n    NON EXÉCUTÉ ICI : jugé par la tâche « validation-manifold » (SKIP_BOOLEAN_E2E=1)`);
+    } else if (status !== 'ready') {
       const reason = (await page.locator('[data-testid=boolean-tools] .warn-text').textContent().catch(() => '')) ?? '';
       assert.ok(!REQUIRE_MANIFOLD, 'REQUIRE_MANIFOLD=1 mais les booléens sont indisponibles : ' + reason);
       assert.equal(await page.locator('[data-testid=bool-subtract]').isDisabled(), true, 'boutons grisés quand indisponible');
@@ -325,12 +329,28 @@ try {
       console.log(`  ○ ${name}\n    NON EXÉCUTÉ : ${reason.trim()}`);
     } else {
       await step(name, async () => {
+        // Diagnostic : si une attente échoue, on indique QUELLE étape et ce que voit l'interface (jamais de message muet).
+        const consoleLines = [];
+        const onConsole = (m) => { if (['error', 'warning'].includes(m.type())) consoleLines.push(`[${m.type()}] ${m.text()}`.slice(0, 300)); };
+        const onPageError = (e) => consoleLines.push('[exception] ' + String(e).slice(0, 300));
+        page.on('console', onConsole); page.on('pageerror', onPageError);
+        const diag = async (etape) => {
+          const toasts = await page.locator('.toast').allTextContents().catch(() => []);
+          const objs = await page.evaluate(() => window.__formalab?.store.getState().doc.objects.map((o) => `${o.kind}:${o.name}`)).catch(() => null);
+          const panel = (await page.locator('[data-testid=boolean-tools]').textContent().catch(() => '')) ?? '';
+          return `ÉCHEC À L’ÉTAPE « ${etape} »\n  messages affichés : ${JSON.stringify(toasts)}\n  objets du projet : ${JSON.stringify(objs)}\n  panneau booléen : ${panel.trim().slice(0, 300)}\n  console : ${JSON.stringify(consoleLines.slice(0, 8))}`;
+        };
         await page.click('[data-testid=bool-subtract]');
-        await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 1 && window.__formalab.store.getState().doc.objects[0].kind === 'mesh', null, { timeout: 30000 });
+        try {
+          await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 1 && window.__formalab.store.getState().doc.objects[0].kind === 'mesh', null, { timeout: 30000 });
+        } catch { throw new Error(await diag('calcul de la soustraction')); }
         await page.click('[data-testid=save]');
         await page.waitForTimeout(400);
         await page.reload();
-        await page.waitForFunction(() => window.__formalab?.store.getState().doc.objects.length === 1);
+        try {
+          await page.waitForFunction(() => window.__formalab?.store.getState().doc.objects.length === 1, null, { timeout: 30000 });
+        } catch { throw new Error(await diag('rechargement du projet enregistré')); }
+        page.off('console', onConsole); page.off('pageerror', onPageError);
         await page.click('[data-testid=export-open]');
         const [download] = await Promise.all([page.waitForEvent('download'), page.click('[data-testid=export-confirm]')]);
         const b = readFileSync(await download.path());

@@ -11,7 +11,9 @@ export class CancelledError extends Error { constructor() { super('Opération an
 
 let seq = 0;
 
-function run<T>(req: Omit<WorkerRequest, 'id'>, transfer: Transferable[], onProgress: ((done: number, total: number) => void) | undefined, fallback: () => T | Promise<T>): Job<T> {
+type DistributiveOmit<T, K extends keyof T> = T extends unknown ? Omit<T, K> : never;
+
+function run<T>(req: DistributiveOmit<WorkerRequest, 'id'>, transfer: Transferable[], onProgress: ((done: number, total: number) => void) | undefined, fallback: () => T | Promise<T>): Job<T> {
   let worker: Worker | null = null;
   let settled = false;
   let rejectFn: (e: Error) => void = () => {};

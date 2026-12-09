@@ -38,7 +38,9 @@ jobs:
         run: npm test
       - name: Build
         run: npm run build
-      - name: Tests de bout en bout (Chrome)
+      - name: Tests de bout en bout (Chrome) — sauf la soustraction, jugée par « validation-manifold »
+        env:
+          SKIP_BOOLEAN_E2E: '1'
         run: |
           npx playwright install --with-deps chromium
           npm run test:e2e

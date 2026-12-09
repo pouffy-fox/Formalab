@@ -1,0 +1,36 @@
+{
+  "name": "formalab-3d",
+  "version": "0.7.0",
+  "private": true,
+  "description": "FormaLab 3D — application de modélisation 3D pour l'impression 3D, en français, pour débutants.",
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "dev": "node scripts/build.mjs --serve",
+    "build": "node scripts/build.mjs",
+    "test": "node --import tsx --test tests/unit/*.test.ts",
+    "test:e2e": "node --import tsx tests/e2e/scenario.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "typecheck:core": "tsc -p tsconfig.core.json",
+    "icons": "node scripts/icons.mjs"
+  },
+  "dependencies": {
+    "manifold-3d": "^3.0.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8",
+    "react-icons": "5.7.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/react": "^19.2.0",
+    "@types/react-dom": "^19.2.0",
+    "esbuild": "0.28.2",
+    "playwright": "1.63.0",
+    "sharp": "0.35.4",
+    "tsx": "4.23.12",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

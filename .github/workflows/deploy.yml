@@ -59,7 +59,8 @@ jobs:
           set -o pipefail
           mkdir -p rapport
           {
-            test -f node_modules/manifold-3d/package.json && node -e "console.log('manifold-3d', require('manifold-3d/package.json').version)"
+            ls node_modules/manifold-3d
+            node -p "'manifold-3d version ' + JSON.parse(require('fs').readFileSync('node_modules/manifold-3d/package.json','utf8')).version"
           } 2>&1 | tee rapport/01-installation.log
       - name: Tests unitaires STRICTS (aucun test Manifold ignoré)
         env:

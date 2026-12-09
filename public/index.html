@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>FormaLab 3D</title>
+  <meta name="description" content="Modélisation 3D pour l'impression 3D, accessible aux débutants. Gratuit, hors connexion." />
+  <meta name="theme-color" content="#2563eb" />
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml" />
+  <link rel="apple-touch-icon" href="icons/icon-192.png" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <script>
+    // Applique le thème avant l'affichage pour éviter un flash.
+    try {
+      var t = localStorage.getItem('formalab-theme');
+      if (!t) t = matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+      document.documentElement.dataset.theme = t;
+    } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="app.css" />
+</head>
+<body>
+  <div id="root"></div>
+  <div id="boot" class="boot">Chargement de FormaLab 3D…</div>
+  <noscript>FormaLab 3D nécessite JavaScript.</noscript>
+  <script type="module" src="app.js"></script>
+</body>
+</html>

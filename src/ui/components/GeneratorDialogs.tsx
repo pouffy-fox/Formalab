@@ -20,6 +20,7 @@ export function buildRecipe(r: MeshRecipe): { mesh: Mesh; warnings: string[] } {
     return { mesh: t.mesh, warnings: t.missing.length ? [`Caractères absents de la police (remplacés par « ? ») : ${t.missing.join(' ')}`] : [] };
   }
   if (r.type === 'technical') return { mesh: buildElement(r.element, r.values), warnings: [] };
+  if (r.type !== 'svg') throw new Error('Cette recette ne se reconstruit pas ici.');
   const s = importSvg(r.svg, r.width);
   return { mesh: centerXY(extrudeShapes(s.shapes, r.depth)), warnings: s.warnings };
 }

@@ -13,7 +13,7 @@
     "noEmit": true,
     "isolatedModules": true,
     "allowImportingTsExtensions": false,
-    "types": []
+    "types": ["node"]
   },
   "include": ["src", "tests/unit"]
 }

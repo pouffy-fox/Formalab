@@ -1,6 +1,6 @@
 {
   "name": "formalab-3d",
-  "version": "0.7.1",
+  "version": "0.7.2",
   "private": true,
   "description": "FormaLab 3D — application de modélisation 3D pour l'impression 3D, en français, pour débutants.",
   "type": "module",

@@ -344,6 +344,16 @@ try {
         try {
           await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 1 && window.__formalab.store.getState().doc.objects[0].kind === 'mesh', null, { timeout: 30000 });
         } catch { throw new Error(await diag('calcul de la soustraction')); }
+        // Annuler / rétablir AVANT le rechargement (l'historique n'est conservé que pendant la session).
+        await page.mouse.click(700, 150);
+        await page.keyboard.press('Control+z');
+        try {
+          await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 2, null, { timeout: 10000 });
+        } catch { throw new Error(await diag('annuler la soustraction (doit rendre les deux objets)')); }
+        await page.keyboard.press('Control+y');
+        try {
+          await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 1, null, { timeout: 10000 });
+        } catch { throw new Error(await diag('rétablir la soustraction')); }
         await page.click('[data-testid=save]');
         await page.waitForTimeout(400);
         await page.reload();
@@ -362,10 +372,6 @@ try {
         assert.ok(Math.abs(r.volume - expected) < expected * 1e-4, `volume ${r.volume} ≠ ${expected}`);
         assert.deepEqual(bboxSize(meshBBox(m)).map((v) => +v.toFixed(3)), [60, 25, 4]);
         await page.screenshot({ path: outDir + 'plaque-percee.png' });
-        // Annuler restaure les deux objets d'origine.
-        await page.mouse.click(700, 150);
-        await page.keyboard.press('Control+z');
-        await page.waitForFunction(() => window.__formalab.store.getState().doc.objects.length === 2);
       });
     }
   }
